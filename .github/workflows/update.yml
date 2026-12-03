@@ -32,16 +32,19 @@ jobs:
       - name: Leggi i turni da Vallelunga
         id: fetch
         run: node scripts/update.mjs
-      - name: Salva i dati se sono cambiati
-        if: steps.fetch.outputs.changed == 'true'
+      - name: Raccogli le giornate in Italia (versione di prova)
+        continue-on-error: true
+        run: node scripts/italia.mjs
+      - name: Salva i dati
         run: |
           git config user.name "trackday-vl-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add data.json
+          git add data.json italia.json
+          git diff --cached --quiet && exit 0
           git commit -m "Aggiorna turni"
           git pull --rebase -q && git push || echo "Salvataggio dei dati saltato (verrà ritentato al prossimo giro)"
       - name: Prepara il sito
-        run: mkdir _site && cp index.html data.json favicon.svg _site/
+        run: mkdir _site && cp index.html data.json favicon.svg italia.html italia.json _site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
