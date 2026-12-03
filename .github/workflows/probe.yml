@@ -1,0 +1,29 @@
+name: Probe fonti (temporaneo)
+on:
+  push:
+    branches: [probe]
+permissions:
+  contents: write
+jobs:
+  probe:
+    if: "!contains(github.event.head_commit.message, '[probe-out]')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scarica
+        run: |
+          mkdir -p probe/out
+          UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36'
+          while read -r name url; do
+            [ -z "$name" ] && continue
+            code=$(curl -sSL -A "$UA" -o "probe/out/$name" -w '%{http_code}' --max-time 40 "$url" || echo ERR)
+            echo "$name $code $(wc -c < probe/out/$name 2>/dev/null)" >> probe/out/_status.txt
+          done < probe/urls.txt
+          # Vallelunga Lainate (sede 5)
+          curl -sS -A "$UA" -X POST https://motorsport.vallelunga.it/wp-admin/admin-ajax.php \
+            --data 'action=motorsportCalendar&sede_id=5&start=2026-11-01T00:00:00%2B01:00&end=2027-12-31T00:00:00%2B01:00' -o probe/out/lainate.json
+          echo "lainate $(wc -c < probe/out/lainate.json)" >> probe/out/_status.txt
+      - name: Salva
+        run: |
+          git config user.name probe-bot; git config user.email actions@users.noreply.github.com
+          git add probe/out && git commit -qm "[probe-out] risultati" && git push

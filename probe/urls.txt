@@ -1,0 +1,11 @@
+magione_store.json https://www.autodromomagione.com/wp-json/wc/store/v1/products?per_page=100
+magione_shop.html https://www.autodromomagione.com/shop/
+magione_prod.html https://www.autodromomagione.com/prodotto/13-12-2026-prove-libere-auto-e-moto-a-turni/
+cremona_store.json https://cremonacircuit.it/wp-json/wc/store/v1/products?per_page=100
+cremona_prod.html https://cremonacircuit.it/prodotto/prove-libere-moto/
+promo_auto.html https://www.promoracing.it/it/calendario/auto
+promo_moto.html https://www.promoracing.it/it/calendario/moto
+plm_eventi.html https://www.proveliberemoto.it/it/12-eventi
+plm_eventi_p2.html https://www.proveliberemoto.it/it/12-eventi?page=2
+racingcrew.html https://racingcrew.it/en/calendario
+trackdays.html https://track-days.it/calendario/
