@@ -2,7 +2,7 @@ name: Aggiorna turni e pubblica
 
 on:
   # Copia di riserva dei dati (il sito legge i turni dal lettore Cloudflare): ogni 3 ore circa.
-  # Sito pubblicato su https://thecimix2000.github.io/SpaceTrackday/
+  # Sito pubblicato su https://thecimix2000.github.io/SpaceTrackday/ (Italia) e .../vallelunga.html (turni di Vallelunga)
   schedule:
     - cron: '17 */3 * * *'
   push:
@@ -44,7 +44,7 @@ jobs:
           git commit -m "Aggiorna turni"
           git pull --rebase -q && git push || echo "Salvataggio dei dati saltato (verrà ritentato al prossimo giro)"
       - name: Prepara il sito
-        run: mkdir _site && cp index.html data.json favicon.svg italia.html italia.json _site/
+        run: mkdir _site && cp index.html vallelunga.html italia.html data.json italia.json favicon.svg _site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

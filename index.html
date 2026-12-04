@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<meta name="description" content="Turni auto e moto dei trackday all'autodromo di Vallelunga: orari, posti liberi e prezzi in una pagina. Sito non ufficiale.">
-<title>Trackday VL</title>
+<title>Trackday Italia</title>
+<meta name="description" content="Le giornate di prove libere auto e moto nei circuiti italiani, raccolte dai siti degli organizzatori. Sito non ufficiale.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 <style>
-/* Layout: una colonna di giornate; ogni giornata ha una striscia oraria e l'elenco dei turni, che si aprono sul posto. */
+/* Layout: una colonna; filtri in alto, giornate raggruppate per mese, ogni riga porta alla prenotazione. */
 :root {
   color-scheme: dark;
   --bg: #14151c; --surface: #1c1e28; --surface-2: #242735; --line: #2f3344;
   --fg: #eceef6; --muted: #9aa0b8; --accent: #8f7bff; --accent-fg: #14151c;
-  --neo: #3fc59a; --str: #5aa2ff; --rac: #ff7a59; --grp: #b08cff;
+  --auto: #5aa2ff; --moto: #ff7a59;
   --ok: #3fc59a; --warn: #f2b84b; --bad: #f0687a;
   --display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
   --body: Inter, "Segoe UI", system-ui, sans-serif;
@@ -22,380 +22,199 @@
   color-scheme: light;
   --bg: #f4f4f8; --surface: #ffffff; --surface-2: #eeeef5; --line: #d9dae6;
   --fg: #181a26; --muted: #5d6279; --accent: #5b45e0; --accent-fg: #ffffff;
-  --neo: #12805f; --str: #1f66c9; --rac: #c8451f; --grp: #6a43c9;
+  --auto: #1f66c9; --moto: #c8451f;
   --ok: #12805f; --warn: #96650a; --bad: #c02a42;
 } }
 :root[data-theme="light"] {
   color-scheme: light;
   --bg: #f4f4f8; --surface: #ffffff; --surface-2: #eeeef5; --line: #d9dae6;
   --fg: #181a26; --muted: #5d6279; --accent: #5b45e0; --accent-fg: #ffffff;
-  --neo: #12805f; --str: #1f66c9; --rac: #c8451f; --grp: #6a43c9;
+  --auto: #1f66c9; --moto: #c8451f;
   --ok: #12805f; --warn: #96650a; --bad: #c02a42;
 }
 * { box-sizing: border-box; }
-body { margin: 0; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 var(--body); }
 [hidden] { display: none !important; }
-body { background: var(--bg); color: var(--fg); font: 15px/1.5 var(--body); }
 .wrap { max-width: 920px; margin: 0 auto; padding-block: 28px 56px;
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  display: flex; flex-direction: column; gap: 20px; }
+  display: flex; flex-direction: column; gap: 18px; }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .num { font-variant-numeric: tabular-nums; }
 
 header { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; justify-content: space-between; }
-h1 { font: 700 30px/1.1 var(--display); margin: 0; letter-spacing: -0.01em; }
-.sub { color: var(--muted); margin: 4px 0 0; font-size: 13.5px; }
+h1 { font: 700 30px/1.1 var(--display); margin: 0; letter-spacing: -0.01em; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.beta { font: 600 11px/1 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--warn); border: 1px solid var(--warn); border-radius: 999px; padding: 4px 8px; }
+.sub { color: var(--muted); margin: 6px 0 0; font-size: 13.5px; max-width: 60ch; }
 .seg { display: inline-flex; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
-.seg button { padding: 8px 20px; border-radius: 7px; font-weight: 600; color: var(--muted); }
+.seg button { padding: 8px 16px; border-radius: 7px; font-weight: 600; color: var(--muted); }
 .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); }
 
-.bar { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; justify-content: space-between; }
-.chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.chip { border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; font-size: 13px; font-weight: 500; color: var(--muted); display: inline-flex; gap: 7px; align-items: center; }
-.chip[aria-pressed="true"] { color: var(--fg); background: var(--surface-2); border-color: var(--muted); }
-.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; }
-.toggles { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.field.grow { flex: 1 1 260px; }
+.flabel { font-size: 11px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.filters .seg { padding: 2px; border-radius: 9px; }
+.filters .seg button { padding: 6px 14px; font-size: 14px; }
+.filters .tog { padding-bottom: 7px; }
+.pick { display: flex; align-items: center; gap: 12px; }
+.pick .select { flex: 1 1 auto; max-width: 340px; }
+.select { position: relative; display: inline-flex; }
+.select { max-width: 100%; }
+.select select { appearance: none; -webkit-appearance: none; font: 600 15px/1.2 var(--body); color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 36px 8px 12px; font-size: 14px; min-width: 0; width: 100%; max-width: 100%; cursor: pointer; }
+@media (max-width: 620px) { .field.grow { flex-basis: 100%; } .filters .tog { padding-bottom: 0; } }
+.select select:hover { border-color: var(--muted); }
+.select::after { content: "▾"; position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.region { color: var(--muted); font-size: 13.5px; }
 .tog { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--muted); cursor: pointer; }
 .tog input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
-.tog input[type="range"] { width: 140px; height: auto; }
-#min-free-label { min-width: 11.5em; text-align: right; }
-@media (max-width: 620px) { #min-free-label { min-width: 0; text-align: left; } }
 
-.day { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
-.day.past { opacity: .62; }
-.day-body, .det-wrap { display: grid; grid-template-rows: 1fr; }
-.day-inner, .det-inner { min-height: 0; overflow: hidden; }
-.day-body.enter, .det-wrap.enter { animation: grow .34s cubic-bezier(.2, .8, .2, 1); }
-.day-body.leave, .det-wrap.leave { animation: shrink .22s cubic-bezier(.4, 0, .6, 1) forwards; }
-.day-body.enter .row { animation: rise .4s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 22ms + 60ms); }
-.day-body.enter .strip .slot { animation: pop .45s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 18ms + 40ms); transform-origin: left center; }
-.det-wrap.enter .detail > * { animation: rise .38s cubic-bezier(.2, .8, .2, 1) both; animation-delay: 60ms; }
-.day.just .day-chev, .row.just .chev { animation: turn .3s cubic-bezier(.2, .8, .2, 1); }
-.day.closing .day-chev, .row.closing .chev { transform: rotate(0deg) !important; }
-@keyframes grow { from { grid-template-rows: 0fr; opacity: 0; } to { grid-template-rows: 1fr; opacity: 1; } }
-@keyframes shrink { from { grid-template-rows: 1fr; opacity: 1; } to { grid-template-rows: 0fr; opacity: 0; } }
-@keyframes rise { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
-@keyframes pop { from { opacity: 0; transform: scaleX(.2); } to { opacity: 1; transform: none; } }
-@keyframes turn { from { transform: rotate(0deg); } to { transform: rotate(90deg); } }
-@media (prefers-reduced-motion: reduce) { .day-body, .det-wrap, .row, .strip .slot, .detail > *, .day-chev, .chev { animation: none !important; } }
-.month { font: 600 20px/1.2 var(--display); margin: 10px 0 -4px; text-transform: capitalize; text-wrap: balance; }
-.month:first-child { margin-top: 0; }
-.day-head { width: 100%; text-align: left; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; padding: 16px 18px; }
-.day-head:hover { background: var(--surface-2); }
-.day-head:focus-visible { outline-offset: -2px; border-radius: 14px 14px 0 0; }
-.day:not(.open) .day-head:focus-visible { border-radius: 14px; }
-.day.open .day-head { padding-bottom: 12px; }
-.day-right { display: flex; align-items: center; gap: 14px; margin-left: auto; }
-.day-chev { color: var(--muted); font-size: 12px; transition: transform .15s; }
-.day.open .day-chev { transform: rotate(90deg); }
-.day-kinds { display: inline-flex; gap: 4px; vertical-align: middle; margin-right: 6px; }
-@media (prefers-reduced-motion: reduce) { .day-chev { transition: none; } }
-.date { display: flex; align-items: center; gap: 12px; }
-.date .d { font: 700 34px/1 var(--display); min-width: 1.3em; text-align: center; }
-.date .rest { display: flex; flex-direction: column; line-height: 1.25; }
-.date .wd { font-weight: 600; text-transform: capitalize; }
-.date .when { color: var(--muted); font-size: 13px; }
-.day-sum { color: var(--muted); font-size: 13.5px; text-align: right; display: flex; flex-direction: column; gap: 2px; }
-.day-sum b { color: var(--fg); font-weight: 600; }
-
-.strip { position: relative; height: 34px; margin: 0 18px 14px; }
-.strip .axis { position: absolute; inset: 0 0 14px; background: var(--surface-2); border-radius: 6px; }
-.strip .slot { position: absolute; top: 0; height: 20px; border-radius: 4px; background: var(--c); padding: 0; min-width: 6px; }
-.strip .slot.full { background: repeating-linear-gradient(135deg, var(--c) 0 3px, transparent 3px 6px); border: 1px solid var(--c); }
-.strip .slot[aria-current="true"] { outline: 2px solid var(--fg); outline-offset: 1px; }
-.strip .tick { position: absolute; bottom: 0; font-size: 10.5px; color: var(--muted); transform: translateX(-50%); }
-
-.rows { border-top: 1px solid var(--line); }
-.row { width: 100%; text-align: left; display: grid; grid-template-columns: 108px minmax(0, 1fr) 96px 64px 18px; gap: 12px; align-items: center; padding: 11px 18px; border-bottom: 1px solid var(--line); }
-.rows > :last-child { border-bottom: 0; }
-.row:hover, .row[aria-expanded="true"] { background: var(--surface-2); }
-.time { font-weight: 600; }
-.kind { display: flex; align-items: center; gap: 9px; min-width: 0; }
-.kind .n { color: var(--muted); font-size: 13px; }
-.seats { font-size: 13px; font-weight: 600; color: var(--s); display: inline-flex; align-items: center; gap: 6px; }
-.seats::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--s); }
-.price { text-align: right; font-weight: 600; }
-.chev { color: var(--muted); transition: transform .15s; font-size: 12px; }
-.row[aria-expanded="true"] .chev { transform: rotate(90deg); }
-@media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
-
-.detail { background: var(--surface-2); border-bottom: 1px solid var(--line); padding: 4px 18px 18px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px 28px; }
-.detail h3 { font: 600 11.5px/1.3 var(--body); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
-.kv { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 16px; margin: 0; }
-.kv dt { color: var(--muted); } .kv dd { margin: 0; font-weight: 600; text-align: right; }
-.big { font: 700 26px/1.1 var(--display); color: var(--s); }
-.note { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
-.book { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; border-top: 1px solid var(--line); padding-top: 14px; }
-.cta { display: inline-block; background: var(--accent); color: var(--accent-fg); font-weight: 600; text-decoration: none; padding: 10px 18px; border-radius: 9px; }
-.cta.off { background: transparent; color: var(--muted); border: 1px solid var(--line); }
-.how { color: var(--muted); font-size: 13px; flex: 1 1 260px; min-width: 0; margin: 0; }
-.how b { color: var(--fg); font-weight: 600; }
+.month { font: 600 20px/1.2 var(--display); margin: 10px 0 -4px; text-transform: capitalize; }
+.list { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.ev { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 13px 18px; border-bottom: 1px solid var(--line); text-decoration: none; color: inherit; }
+.list > :last-child { border-bottom: 0; }
+.ev:hover { background: var(--surface-2); }
+.ev.off { opacity: .55; }
+.when { text-align: center; line-height: 1.1; }
+.when .d { font: 700 26px/1 var(--display); display: block; }
+.when .w { color: var(--muted); font-size: 12px; text-transform: capitalize; }
+.main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.circ { font-weight: 600; }
+.kind { font-size: 11.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--k); border: 1px solid var(--k); border-radius: 5px; padding: 1px 6px; }
+.title { color: var(--fg); font-size: 14px; overflow-wrap: anywhere; }
+.org { color: var(--muted); font-size: 13px; }
+.side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; text-align: right; }
+.price { font-weight: 600; white-space: nowrap; }
+.st { font-size: 12.5px; font-weight: 600; color: var(--s); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.st::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--s); }
+.go { color: var(--accent); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
 
 .empty { background: var(--surface); border: 1px dashed var(--line); border-radius: 14px; padding: 28px 20px; text-align: center; color: var(--muted); }
 .empty strong { display: block; color: var(--fg); font: 600 17px/1.3 var(--display); margin-bottom: 4px; }
-footer { color: var(--muted); font-size: 13px; display: flex; flex-direction: column; gap: 4px; }
+footer { color: var(--muted); font-size: 13px; display: flex; flex-direction: column; gap: 6px; }
 footer a { color: var(--accent); }
+.srcs { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.srcs span::before { content: "●"; margin-right: 5px; color: var(--c); }
 
 @media (max-width: 620px) {
   h1 { font-size: 25px; }
-  .row { grid-template-columns: minmax(0, 1fr) auto 14px; grid-template-areas: "time price chev" "kind seats chev"; gap: 2px 10px; padding: 11px 14px; }
-  .time { grid-area: time; } .kind { grid-area: kind; } .seats { grid-area: seats; justify-self: end; } .price { grid-area: price; } .chev { grid-area: chev; }
-  .day-head { padding: 14px; } .day.open .day-head { padding-bottom: 10px; } .day-right { margin-left: 0; width: 100%; justify-content: space-between; } .day-sum { text-align: left; }
-  .strip { margin: 0 14px 12px; }
-  .detail { grid-template-columns: minmax(0, 1fr); padding: 4px 14px 16px; }
+  .ev { grid-template-columns: 48px minmax(0, 1fr); padding: 12px 14px; gap: 10px 12px; }
+  .side { grid-column: 2; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 4px 12px; text-align: left; }
+  .when .d { font-size: 22px; }
 }
 </style>
 </head>
 <body>
-
 <div class="wrap">
   <header>
     <div>
-      <h1>Trackday VL</h1>
-      <p class="sub">Turni auto e moto all'autodromo di Vallelunga: orari, posti liberi e prezzi.</p>
-    </div>
-    <div class="seg" role="group" aria-label="Tipo di mezzo">
-      <button type="button" id="mode-auto" data-mode="auto">Auto</button>
-      <button type="button" id="mode-moto" data-mode="moto">Moto</button>
+      <h1>Trackday Italia</h1>
+      <p class="sub">Le giornate di prove libere nei circuiti italiani, raccolte dai siti degli organizzatori. Clicca una giornata per andare alla prenotazione.</p>
     </div>
   </header>
 
-  <div class="bar">
-    <div class="chips" id="chips" role="group" aria-label="Tipologia di turno"></div>
-    <div class="toggles">
-      <label class="tog" for="min-free"><span id="min-free-label" class="num">Almeno 1 posto libero</span><input type="range" id="min-free" min="0" max="40" step="1" value="1"></label>
-      <label class="tog" for="show-past"><input type="checkbox" id="show-past"> Date passate</label>
+  <section class="filters" aria-label="Filtri">
+    <div class="field">
+      <span class="flabel" id="kind-label">Mezzo</span>
+      <div class="seg" role="group" aria-labelledby="kind-label">
+        <button type="button" data-kind="auto">Auto</button>
+        <button type="button" data-kind="moto">Moto</button>
+        <button type="button" data-kind="all">Entrambi</button>
+      </div>
     </div>
-  </div>
+    <div class="field grow">
+      <label class="flabel" for="circuit">Circuito</label>
+      <div class="pick">
+        <span class="select"><select id="circuit"></select></span>
+        <span class="region" id="region"></span>
+      </div>
+    </div>
+    <label class="tog" for="hide-off"><input type="checkbox" id="hide-off" checked> Nascondi le giornate esaurite</label>
+  </section>
 
-  <main id="days" style="display:flex;flex-direction:column;gap:16px"></main>
+  <main id="list" style="display:flex;flex-direction:column;gap:16px"><div class="empty">Carico le giornate…</div></main>
 
   <footer>
     <span id="stamp"></span>
-    <span>I posti cambiano di continuo: il numero definitivo è quello che vedi sul sito al momento dell'acquisto. Prezzi IVA inclusa.</span>
-    <span>Fonte: <a href="https://motorsport.vallelunga.it/shop/" target="_blank" rel="noopener">calendario prove libere di Vallelunga</a>.</span>
-    <span>Trackday VL è un sito indipendente: non è il sito ufficiale dell'Autodromo di Vallelunga e non è affiliato ad ACI Vallelunga S.p.A. Prenotazioni e pagamenti avvengono solo sul sito dell'autodromo.</span>
+    <span>Disponibilità e prezzi sono quelli mostrati dagli organizzatori: controllali sempre sul loro sito prima di prenotare. Per Vallelunga trovi orari e posti di ogni turno su <a href="vallelunga.html">questa pagina</a>.</span>
+    <span class="srcs" id="srcs"></span>
+    <span>Sito indipendente, non affiliato ad autodromi od organizzatori. Prenotazioni e pagamenti avvengono solo sui loro siti.</span>
   </footer>
 </div>
 
-
 <script>
 (function () {
+  var SRC = { vallelunga: 'ACI Vallelunga', lainate: 'ACI Lainate', magione: "Autodromo dell'Umbria", promo: 'Promo Racing', plm: 'ProveLibereMoto', trackdays: 'Track-days.it' };
+  var STATUS = { available: 'var(--ok)', few: 'var(--warn)', tbc: 'var(--warn)', soldout: 'var(--bad)' };
+  var state = { kind: 'all', circuit: '', hideOff: true };
+  var KIND_TXT = { all: '', auto: ' auto', moto: ' moto' };
+  try { var k = localStorage.getItem('it-kind'); if (k) state.kind = k; state.circuit = localStorage.getItem('it-circuit') || ''; } catch (e) {}
   var DATA = null;
-  var KINDS = {
-    N: { name: 'Neofiti', color: 'var(--neo)', info: 'Per chi non ha mai girato a Vallelunga. Passeggero non ammesso.' },
-    L: { name: 'Stradali', color: 'var(--str)', info: 'Auto con omologazione stradale. Casco e gancio di traino anteriore obbligatori.' },
-    V: { name: 'Racing', color: 'var(--rac)', info: 'Vetture Turismo e GT con roll-bar. Servizio crono in loco a 80 €.' },
-    GA: { name: 'Gruppo A', color: 'var(--grp)' }, GB: { name: 'Gruppo B', color: 'var(--str)' },
-    GC: { name: 'Gruppo C', color: 'var(--neo)' }, GD: { name: 'Gruppo D', color: 'var(--rac)' }
-  };
-  var anim = {};
-  var calm = false; try { calm = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (x) {}
-  function later(el, cls, fn) {
-    if (calm || !el) { fn(); return; }
-    el.classList.add(cls); var done = false;
-    var go = function () { if (!done) { done = true; fn(); } };
-    el.addEventListener('animationend', go, { once: true }); setTimeout(go, 280);
-  }
-  var state = { mode: 'auto', minFree: 1, showPast: false, kinds: {}, open: null, days: {} };
-  try { var m = localStorage.getItem('vl-mode'); if (m === 'auto' || m === 'moto') state.mode = m; } catch (e) {}
-  // Link diretto a una giornata, es. #auto-2026-12-08: apre quel mezzo e quella data.
-  var jump = (location.hash.match(/^#(auto|moto)-(\d{4}-\d{2}-\d{2})$/) || []);
-  if (jump[1]) { state.mode = jump[1]; state.days[jump[2]] = true; }
 
-  function mins(s) { var p = String(s).replace(',', '.').split('.'); return (+p[0]) * 60 + (+(p[1] || 0)); }
-  function hm(t) { return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); }
-  function eur(n) { return n.toLocaleString('it-IT', { minimumFractionDigits: n % 1 ? 2 : 0 }) + ' €'; }
-  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function todayISO() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-  function dayDate(iso) { var p = iso.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
-
-  function parse(mode) {
-    return DATA[mode].map(function (r) {
-      var s = mins(r[5]), e = mins(r[6]);
-      return { id: mode + r[1] + r[2], date: r[0], n: +r[2], kind: r[3], label: r[4], start: s, end: e > s ? e : null,
-        price: r[7], insured: r[8], sameDay: r[9], free: r[10], mode: mode };
-    }).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : a.start - b.start; });
-  }
-  function kindOf(t) { return KINDS[t.kind] || { name: t.label, color: 'var(--muted)' }; }
-  function seatInfo(t) {
-    if (t.free <= 0) return { text: 'Esaurito', color: 'var(--bad)' };
-    if (t.free <= 5) return { text: 'Ultimi ' + t.free, color: 'var(--warn)' };
-    return { text: t.free + ' posti', color: 'var(--ok)' };
-  }
-  function whenText(iso, today) {
-    var diff = Math.round((dayDate(iso) - dayDate(today)) / 864e5);
-    if (diff === 0) return 'oggi'; if (diff === 1) return 'domani';
-    if (diff > 1) return 'tra ' + diff + ' giorni';
-    return diff === -1 ? 'ieri' : (-diff) + ' giorni fa';
-  }
-
-  function detail(t, today) {
-    var k = kindOf(t), s = seatInfo(t), past = t.date < today, isToday = t.date === today;
-    var d = dayDate(t.date);
-    var longDate = d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
-    var prices = '';
-    if (isToday) prices += '<dt>Acquisto in giornata</dt><dd class="num">' + eur(t.sameDay) + '</dd>';
-    else {
-      prices += '<dt>Prevendita</dt><dd class="num">' + eur(t.price) + '</dd>';
-      if (t.insured > t.price) prices += '<dt>Con mancato utilizzo</dt><dd class="num">' + eur(t.insured) + '</dd>';
-      if (t.sameDay > t.price) prices += '<dt>Se compri in giornata</dt><dd class="num">' + eur(t.sameDay) + '</dd>';
-    }
-    var packs = DATA.packs[t.kind];
-    if (packs && t.mode === 'auto') Object.keys(packs).forEach(function (q) {
-      prices += '<dt>Pacchetto ' + q + ' turni</dt><dd class="num">' + eur(packs[q][0]) + ' <span style="font-weight:400;color:var(--muted)">(' + eur(packs[q][1]) + ' con m.u.)</span></dd>';
-    });
-    var orario = t.end ? hm(t.start) + ' – ' + hm(t.end) + ' (' + (t.end - t.start) + ' min)' : 'Primo ingresso alle ' + hm(t.start);
-    var info = t.mode === 'moto' ? 'Pacchetto giornata: 5 turni da 20 minuti nel gruppo assegnato in base ai tempi. Tuta intera, limite 102 dB, briefing obbligatorio.' : (k.info || '');
-    var sede = t.mode === 'auto' ? 'Vallelunga Auto' : 'Vallelunga Moto';
-    var canBook = t.free > 0 && !past;
-    var book = canBook
-      ? '<a class="cta" href="' + esc(DATA.shop) + '" target="_blank" rel="noopener">Prenota sul sito di Vallelunga</a>' +
-        '<p class="how">Sul sito scegli la sede <b>' + sede + '</b>, vai al <b>' + d.getDate() + ' ' + d.toLocaleDateString('it-IT', { month: 'long' }) + '</b> e clicca <b>' + t.n + ' ' + esc(t.label) + '</b>.</p>'
-      : '<a class="cta off" href="' + esc(DATA.shop) + '" target="_blank" rel="noopener">Apri il calendario di Vallelunga</a>' +
-        '<p class="how">' + (past ? 'Giornata già passata.' : 'Turno esaurito: sul sito non è più acquistabile.') + '</p>';
-    return '<div class="detail" style="--s:' + s.color + '" id="d-' + t.id + '">' +
-      '<div><h3>Posti</h3><div class="big num">' + (t.free > 0 ? t.free + (t.free === 1 ? ' posto libero' : ' posti liberi') : 'Esaurito') + '</div>' +
-      '<dl class="kv" style="margin-top:12px"><dt>Giorno</dt><dd style="text-transform:capitalize">' + longDate + '</dd><dt>Orario</dt><dd class="num">' + orario + '</dd><dt>Turno</dt><dd>' + t.n + ' · ' + esc(k.name) + '</dd></dl>' +
-      (info ? '<p class="note">' + info + '</p>' : '') + '</div>' +
-      '<div><h3>Prezzi</h3><dl class="kv">' + prices + '</dl>' +
-      (t.insured > t.price ? '<p class="note">Il mancato utilizzo ti dà un buono valido 12 mesi se non entri in pista.</p>' : '') + '</div>' +
-      '<div class="book">' + book + '</div></div>';
-  }
-
-  function strip(list) {
-    var timed = list.filter(function (t) { return t.end; });
-    if (timed.length < 2) return '';
-    var lo = Math.floor(Math.min.apply(null, timed.map(function (t) { return t.start; })) / 60) * 60;
-    var hi = Math.ceil(Math.max.apply(null, timed.map(function (t) { return t.end; })) / 60) * 60;
-    var span = hi - lo, h = '<div class="strip"><div class="axis"></div>';
-    timed.forEach(function (t, i) {
-      h += '<button type="button" class="slot' + (t.free <= 0 ? ' full' : '') + '" data-open="' + t.id + '"' + (state.open === t.id ? ' aria-current="true"' : '') +
-        ' style="--i:' + i + ';--c:' + kindOf(t).color + ';left:' + ((t.start - lo) / span * 100) + '%;width:' + ((t.end - t.start) / span * 100) + '%"' +
-        ' title="' + hm(t.start) + ' ' + esc(kindOf(t).name) + ' · ' + seatInfo(t).text + '" aria-label="' + hm(t.start) + ' ' + esc(kindOf(t).name) + ', ' + seatInfo(t).text + '"></button>';
-    });
-    for (var x = lo; x <= hi; x += 60) {
-      var pos = (x - lo) / span * 100;
-      h += '<span class="tick num" style="left:' + pos + '%;' + (pos === 0 ? 'transform:none;' : pos === 100 ? 'transform:translateX(-100%);' : '') + '">' + (x / 60) + '</span>';
-    }
-    return h + '</div>';
-  }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function d(iso) { var p = iso.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function today() { var x = new Date(); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); }
 
   function render() {
-    var today = todayISO(), all = parse(state.mode);
-    document.querySelectorAll('.seg button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.mode === state.mode)); });
-
-    var kinds = []; all.forEach(function (t) { if (kinds.indexOf(t.kind) < 0) kinds.push(t.kind); });
-    var anySel = kinds.some(function (k) { return state.kinds[k]; });
-    document.getElementById('chips').innerHTML = kinds.length > 1 ? kinds.map(function (k) {
-      var K = KINDS[k] || { name: k, color: 'var(--muted)' };
-      return '<button type="button" class="chip" data-kind="' + k + '" aria-pressed="' + !!state.kinds[k] + '"><span class="dot" style="--c:' + K.color + '"></span>' + K.name + '</button>';
-    }).join('') : '';
-
-    var cap = 1; all.forEach(function (t) { if (t.free > cap) cap = t.free; });
-    if (state.minFree > cap) state.minFree = cap;
-    var rng = document.getElementById('min-free'); rng.max = cap; rng.value = state.minFree;
-    document.getElementById('min-free-label').textContent = state.minFree === 0 ? 'Tutti, anche esauriti' : state.minFree === 1 ? 'Almeno 1 posto libero' : 'Almeno ' + state.minFree + ' posti liberi';
-
-    var future = all.filter(function (t) { return t.date >= today; });
-    var pool = state.showPast ? all : future;
-    var shown = pool.filter(function (t) { return (state.minFree === 0 || t.free >= state.minFree) && (!anySel || state.kinds[t.kind]); });
-    var byDay = {}; shown.forEach(function (t) { (byDay[t.date] = byDay[t.date] || []).push(t); });
-    var html = '', nDays = Object.keys(byDay).length, lastMonth = '';
-    Object.keys(byDay).sort().forEach(function (iso) {
-      if (iso.slice(0, 7) !== lastMonth) { lastMonth = iso.slice(0, 7); html += '<h2 class="month">' + dayDate(iso).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' }) + '</h2>'; }
-      var list = byDay[iso], d = dayDate(iso), dayOpen = !!state.days[iso] || nDays === 1;
-      var lo = Math.min.apply(null, list.map(function (t) { return t.start; }));
-      var hi = Math.max.apply(null, list.map(function (t) { return t.end || t.start; }));
-      var best = Math.max.apply(null, list.map(function (t) { return t.free; }));
-      var dk = []; list.forEach(function (t) { if (dk.indexOf(t.kind) < 0) dk.push(t.kind); });
-      html += '<section class="day' + (iso < today ? ' past' : '') + (dayOpen ? ' open' : '') + (anim.day === iso ? ' just' : '') + '">' +
-        '<button type="button" class="day-head" data-day="' + iso + '" aria-expanded="' + dayOpen + '"><span class="date"><span class="d num">' + d.getDate() + '</span>' +
-        '<span class="rest"><span class="wd">' + d.toLocaleDateString('it-IT', { weekday: 'long' }) + '</span>' +
-        '<span class="when">' + whenText(iso, today) + '</span></span></span>' +
-        '<span class="day-right"><span class="day-sum"><span><span class="day-kinds">' + dk.map(function (k) { return '<span class="dot" style="--c:' + (KINDS[k] || { color: 'var(--muted)' }).color + '"></span>'; }).join('') + '</span>' +
-        '<b class="num">' + list.length + '</b> ' + (list.length === 1 ? 'turno' : 'turni') + ' · <span class="num">' + hm(lo) + (hi > lo ? '–' + hm(hi) : '') + '</span></span>' +
-        '<span class="num">' + (best > 0 ? 'fino a <b>' + best + '</b> posti liberi' : 'esaurito') + '</span></span>' +
-        '<span class="day-chev" aria-hidden="true">▶</span></span></button>';
-      if (!dayOpen) { html += '</section>'; return; }
-      html += '<div class="day-body' + (anim.day === iso ? ' enter' : '') + '"><div class="day-inner">' + strip(list) + '<div class="rows">';
-      list.forEach(function (t, i) {
-        var k = kindOf(t), s = seatInfo(t), open = state.open === t.id;
-        html += '<button type="button" class="row' + (anim.turn === t.id ? ' just' : '') + '" style="--i:' + i + '" data-open="' + t.id + '" aria-expanded="' + open + '"' + (open ? ' aria-controls="d-' + t.id + '"' : '') + '>' +
-          '<span class="time num">' + hm(t.start) + (t.end ? ' – ' + hm(t.end) : '') + '</span>' +
-          '<span class="kind"><span class="dot" style="--c:' + k.color + '"></span><span>' + esc(k.name) + '</span><span class="n">turno ' + t.n + '</span></span>' +
-          '<span class="seats num" style="--s:' + s.color + '">' + s.text + '</span>' +
-          '<span class="price num">' + eur(iso === today ? t.sameDay : t.price) + '</span><span class="chev" aria-hidden="true">▶</span></button>';
-        if (open) html += '<div class="det-wrap' + (anim.turn === t.id ? ' enter' : '') + '"><div class="det-inner">' + detail(t, today) + '</div></div>';
-      });
-      html += '</div></div></div></section>';
+    document.querySelectorAll('.seg button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.kind === state.kind)); });
+    var t = today();
+    var base = DATA.events.filter(function (e) { return (e.endDate || e.date) >= t && (state.kind === 'all' || e.kind === state.kind); });
+    var counts = {}, regions = {};
+    DATA.events.forEach(function (e) { if ((e.endDate || e.date) >= t) { regions[e.circuit] = e.region; if (!(e.circuit in counts)) counts[e.circuit] = 0; } });
+    base.forEach(function (e) { counts[e.circuit]++; });
+    var names = Object.keys(counts).sort(function (a, b) { return a.localeCompare(b, 'it'); });
+    if (state.circuit && !(state.circuit in counts)) state.circuit = '';
+    var sel = document.getElementById('circuit');
+    sel.innerHTML = '<option value="">Tutti i circuiti — ' + base.length + ' giornate' + KIND_TXT[state.kind] + '</option>' + names.map(function (n) {
+      return '<option value="' + esc(n) + '"' + (state.circuit === n ? ' selected' : '') + '>' + esc(n) + ' — ' + counts[n] + (counts[n] === 1 ? ' giornata' : ' giornate') + '</option>';
+    }).join('');
+    sel.value = state.circuit;
+    document.getElementById('region').textContent = state.circuit ? (regions[state.circuit] || '') : '';
+    var shown = base.filter(function (e) { return (!state.circuit || e.circuit === state.circuit) && (!state.hideOff || e.status !== 'soldout'); });
+    var html = '', lastM = '';
+    shown.forEach(function (e) {
+      var m = e.date.slice(0, 7);
+      if (m !== lastM) {
+        if (lastM) html += '</div>';
+        html += '<h2 class="month">' + d(e.date).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' }) + '</h2><div class="list">';
+        lastM = m;
+      }
+      var dd = d(e.date), multi = e.endDate && e.endDate !== e.date;
+      var url = e.src === 'vallelunga' ? 'vallelunga.html#' + e.kind + '-' + e.date : e.url;
+      var ext = e.src !== 'vallelunga';
+      html += '<a class="ev' + (e.status === 'soldout' ? ' off' : '') + '" href="' + esc(url) + '"' + (ext ? ' target="_blank" rel="noopener"' : '') + '>' +
+        '<span class="when"><span class="d num">' + dd.getDate() + (multi ? '–' + d(e.endDate).getDate() : '') + '</span><span class="w">' + dd.toLocaleDateString('it-IT', { weekday: 'short' }) + '</span></span>' +
+        '<span class="main"><span class="top">' + (state.circuit ? '' : '<span class="circ">' + esc(e.circuit) + '</span>') + '<span class="kind" style="--k:var(--' + e.kind + ')">' + e.kind + '</span></span>' +
+        '<span class="title">' + esc(e.title) + '</span><span class="org">' + esc(e.org) + '</span></span>' +
+        '<span class="side">' + (e.price ? '<span class="price num">da ' + e.price + ' €</span>' : '') +
+        '<span class="st" style="--s:' + (STATUS[e.status] || 'var(--muted)') + '">' + esc(e.statusText || '') + '</span>' +
+        '<span class="go">' + (ext ? 'Prenota ↗' : 'Vedi i turni →') + '</span></span></a>';
     });
+    if (lastM) html += '</div>';
+    if (!html) html = '<div class="empty"><strong>Nessuna giornata</strong>' + (state.circuit ? 'Per ora non ci sono giornate ' + (state.kind === 'all' ? '' : state.kind + ' ') + 'a ' + esc(state.circuit) + ' nelle fonti che leggo.' : 'Nessuna giornata corrisponde ai filtri scelti.') + '</div>';
+    document.getElementById('list').innerHTML = html;
 
-    if (!html) {
-      var what = state.mode === 'auto' ? 'auto' : 'moto', msg;
-      if (!future.length && !state.showPast) {
-        var last = all.length ? dayDate(all[all.length - 1].date).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }) : null;
-        msg = '<strong>Nessuna data ' + what + ' in calendario</strong>Sul sito di Vallelunga non ci sono giornate ' + what + ' future in vendita.' +
-          (last ? ' Ultima giornata: ' + last + '. Attiva «Date passate» per rivederla.' : '');
-      } else if (state.minFree > 0 && pool.length) {
-        msg = state.minFree === 1
-          ? '<strong>Tutto esaurito</strong>Nessun turno con posti liberi. Porta il cursore dei posti a zero per vedere anche quelli esauriti.'
-          : '<strong>Nessun turno così libero</strong>Nessun turno ha almeno ' + state.minFree + ' posti liberi. Abbassa il cursore dei posti.';
-      } else msg = '<strong>Nessun turno</strong>Nessun turno corrisponde ai filtri scelti.';
-      html = '<div class="empty">' + msg + '</div>';
-    }
-    document.getElementById('days').innerHTML = html;
-    anim = {};
     var u = new Date(DATA.updated);
-    document.getElementById('stamp').textContent = 'Dati letti dal sito di Vallelunga il ' + u.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }) + ' alle ' + u.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) + (LIVE_URL ? '. I dati si aggiornano quando apri o ricarichi la pagina.' : '. Aggiornamento automatico ogni 15 minuti circa.');
+    document.getElementById('stamp').textContent = 'Dati raccolti il ' + u.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }) + ' alle ' + u.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) + '.';
+    document.getElementById('srcs').innerHTML = 'Fonti: ' + Object.keys(DATA.sources).map(function (k) {
+      var s = DATA.sources[k]; return '<span style="--c:' + (s.ok ? 'var(--ok)' : 'var(--bad)') + '">' + esc(SRC[k] || k) + ' (' + s.count + ')</span>';
+    }).join('');
   }
 
   document.addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b || !DATA) return;
-    if (b.dataset.mode) { state.mode = b.dataset.mode; state.kinds = {}; state.open = null; try { localStorage.setItem('vl-mode', state.mode); } catch (x) {} }
-    else if (b.dataset.kind) state.kinds[b.dataset.kind] = !state.kinds[b.dataset.kind];
-    else if (b.dataset.day) {
-      var iso = b.dataset.day, sec = b.closest('.day'), refocus = function () { var h = document.querySelector('.day-head[data-day="' + iso + '"]'); if (h) h.focus({ preventScroll: true }); };
-      if (b.getAttribute('aria-expanded') === 'true') {
-        sec.classList.add('closing');
-        later(sec.querySelector('.day-body'), 'leave', function () { state.days[iso] = false; state.open = null; render(); refocus(); });
-      } else { state.days[iso] = true; anim.day = iso; render(); refocus(); }
-      return;
-    }
-    else if (b.dataset.open) {
-      var id = b.dataset.open, fromStrip = b.classList.contains('slot');
-      var next = (state.open === id && !fromStrip) ? null : id;
-      var focusRow = function () { var row = document.querySelector('.row[data-open="' + id + '"]'); if (row) { row.focus({ preventScroll: !fromStrip }); if (fromStrip) row.scrollIntoView({ block: 'nearest' }); } };
-      var openWrap = state.open ? document.querySelector('.row[data-open="' + state.open + '"] + .det-wrap') : null;
-      var swap = function () { state.open = next; if (next) anim.turn = next; render(); focusRow(); };
-      if (openWrap && state.open !== next) { var r = openWrap.previousElementSibling; if (r) r.classList.add('closing'); later(openWrap, 'leave', swap); }
-      else if (state.open !== next) swap();
-      return;
-    } else return;
+    if (b.dataset.kind) { state.kind = b.dataset.kind; try { localStorage.setItem('it-kind', state.kind); } catch (x) {} }
+    else return;
     render();
   });
-  document.getElementById('min-free').addEventListener('input', function (e) { state.minFree = +e.target.value; if (DATA) render(); });
-  document.getElementById('show-past').addEventListener('change', function (e) { state.showPast = e.target.checked; if (DATA) render(); });
-  // Indirizzo del lettore dati su Cloudflare (legge Vallelunga all'apertura). Se manca o non risponde, si usa data.json.
-  var LIVE_URL = 'https://spacetrackday.thecimix2000.workers.dev/';
-  function getJSON(u) { return fetch(u, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
-  function load() {
-    var live = LIVE_URL ? getJSON(LIVE_URL).then(function (d) { if (!d || !d.auto) throw new Error('vuoto'); return d; }) : Promise.reject();
-    return live.catch(function () { return getJSON('data.json?t=' + Date.now()); })
-    .then(function (d) {
-      DATA = d; render();
-      if (jump[2]) { var h = document.querySelector('.day-head[data-day="' + jump[2] + '"]'); if (h) h.scrollIntoView({ block: 'start' }); jump = []; }
-    }).catch(function () {
-      if (!DATA) document.getElementById('days').innerHTML = '<div class="empty"><strong>Dati non disponibili</strong>Non riesco a caricare i turni in questo momento. Ricarica la pagina tra poco.</div>';
-    });
-  }
-  document.getElementById('days').innerHTML = '<div class="empty">Carico i turni…</div>';
-  load();
-  setInterval(load, 5 * 60 * 1000);
+  document.getElementById('circuit').addEventListener('change', function (e) { state.circuit = e.target.value; try { localStorage.setItem('it-circuit', state.circuit); } catch (x) {} if (DATA) { render(); window.scrollTo({ top: 0 }); } });
+  document.getElementById('hide-off').addEventListener('change', function (e) { state.hideOff = e.target.checked; if (DATA) render(); });
+
+  fetch('italia.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function (j) { DATA = j; render(); })
+    .catch(function () { document.getElementById('list').innerHTML = '<div class="empty"><strong>Dati non disponibili</strong>Non riesco a caricare le giornate. Ricarica la pagina tra poco.</div>'; });
 })();
 </script>
-<!-- Statistiche visite (Cloudflare Web Analytics, senza cookie): visibili solo nell'account Cloudflare del proprietario. -->
-<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "8920622968ed4995af2e1f380a561459"}'></script>
 </body>
 </html>
