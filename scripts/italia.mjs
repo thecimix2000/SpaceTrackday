@@ -8,27 +8,20 @@ const UA = 'Mozilla/5.0 (compatible; TrackdayVL/1.0; riepilogo non ufficiale dei
 const MESI = { gennaio: 1, febbraio: 2, marzo: 3, aprile: 4, maggio: 5, giugno: 6, luglio: 7, agosto: 8, settembre: 9, ottobre: 10, novembre: 11, dicembre: 12 };
 const MESI3 = { gen: 1, feb: 2, mar: 3, apr: 4, mag: 5, giu: 6, lug: 7, ago: 8, set: 9, ott: 10, nov: 11, dic: 12 };
 
-// Circuiti italiani riconosciuti: [nome mostrato, regione, parole chiave]
+// I 10 circuiti principali d'Italia: [nome mostrato, regione, parole chiave]. Le giornate negli altri circuiti vengono ignorate.
 const CIRCUITI = [
-  ['Vallelunga', 'Lazio', ['vallelunga']],
-  ['Lainate', 'Lombardia', ['lainate']],
-  ['Magione', 'Umbria', ['magione', "autodromo dell'umbria"]],
-  ['Mugello', 'Toscana', ['mugello']],
-  ['Misano', 'Emilia-Romagna', ['misano']],
-  ['Imola', 'Emilia-Romagna', ['imola', 'enzo e dino ferrari']],
   ['Monza', 'Lombardia', ['monza']],
+  ['Mugello', 'Toscana', ['mugello']],
+  ['Imola', 'Emilia-Romagna', ['imola', 'enzo e dino ferrari']],
+  ['Misano', 'Emilia-Romagna', ['misano']],
+  ['Vallelunga', 'Lazio', ['vallelunga']],
+  ['Magione', 'Umbria', ['magione', "autodromo dell'umbria"]],
   ['Cremona', 'Lombardia', ['cremona']],
   ['Varano', 'Emilia-Romagna', ['varano', 'paletti']],
-  ['Modena', 'Emilia-Romagna', ['modena circuit', 'autodromo di modena', 'marzaglia']],
   ['Franciacorta', 'Lombardia', ['franciacorta']],
-  ['Tazio Nuvolari (Cervesina)', 'Lombardia', ['cervesina', 'tazio nuvolari']],
   ['Adria', 'Veneto', ['adria']],
-  ['Binetto', 'Puglia', ['binetto']],
-  ['Racalmuto', 'Sicilia', ['racalmuto', 'valle dei templi']],
-  ['Pergusa', 'Sicilia', ['pergusa']],
-  ['Vairano', 'Lombardia', ['vairano']],
-  ['Castelletto', 'Lombardia', ['castelletto']],
 ];
+const TOP = new Set(CIRCUITI.map((c) => c[0]));
 function circuitOf(text) {
   const t = String(text).toLowerCase();
   for (const [name, region, keys] of CIRCUITI) if (keys.some((k) => t.includes(k))) return { circuit: name, region };
@@ -188,7 +181,6 @@ async function collect(today, dir) {
   const html = async (n, url) => dir ? file(n) : (await get(url)).text();
   const tasks = {
     vallelunga: async () => dir ? [] : [...parseVallelunga(await vlJson(4), 'vallelunga', 'auto'), ...parseVallelunga(await vlJson(3), 'vallelunga', 'moto')],
-    lainate: async () => parseVallelunga(dir ? JSON.parse(await file('lainate.json')) : await vlJson(5), 'lainate', 'auto'),
     magione: async () => parseMagione(JSON.parse(await html('magione_store.json', 'https://www.autodromomagione.com/wp-json/wc/store/v1/products?per_page=100'))),
     promo: async () => [...parsePromo(await html('promo_auto.html', 'https://www.promoracing.it/it/calendario/auto'), 'auto'), ...parsePromo(await html('promo_moto.html', 'https://www.promoracing.it/it/calendario/moto'), 'moto')],
     plm: async () => {
@@ -212,13 +204,13 @@ const { results, errors } = await collect(today, dir);
 let prev = {}; try { prev = JSON.parse(await readFile(outFile, 'utf8')); } catch {}
 const bySrc = {};
 for (const k of Object.keys({ ...results, ...errors })) {
-  bySrc[k] = results[k] ?? (prev.events || []).filter((e) => (e.src === k || (k === 'lainate' && e.circuit === 'Lainate'))); // fonte giù: tieni i dati precedenti
+  bySrc[k] = results[k] ?? (prev.events || []).filter((e) => e.src === k); // fonte giù: tieni i dati precedenti
 }
 const seen = new Set();
 const events = Object.values(bySrc).flat()
-  .filter((e) => (e.endDate || e.date) >= today)
+  .filter((e) => (e.endDate || e.date) >= today && TOP.has(e.circuit))
   .filter((e) => { const k = [e.date, e.kind, e.circuit, e.org, e.title].join('|'); if (seen.has(k)) return false; seen.add(k); return true; })
   .sort((a, b) => a.date.localeCompare(b.date) || a.circuit.localeCompare(b.circuit));
-const sources = Object.fromEntries(Object.keys(bySrc).map((k) => [k, { ok: !errors[k], count: bySrc[k].filter((e) => (e.endDate || e.date) >= today).length, error: errors[k] || undefined }]));
-await writeFile(outFile, JSON.stringify({ updated: new Date().toISOString(), sources, events }, null, 0) + '\n');
+const sources = Object.fromEntries(Object.keys(bySrc).map((k) => [k, { ok: !errors[k], count: bySrc[k].filter((e) => (e.endDate || e.date) >= today && TOP.has(e.circuit)).length, error: errors[k] || undefined }]));
+await writeFile(outFile, JSON.stringify({ updated: new Date().toISOString(), circuits: CIRCUITI.map(([name, region]) => ({ name, region })), sources, events }, null, 0) + '\n');
 console.log(Object.entries(sources).map(([k, v]) => `${k}: ${v.ok ? v.count : 'ERRORE ' + v.error}`).join('\n'));
