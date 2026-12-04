@@ -198,6 +198,9 @@ footer a { color: var(--accent); }
   }
   var state = { mode: 'auto', minFree: 1, showPast: false, kinds: {}, open: null, days: {} };
   try { var m = localStorage.getItem('vl-mode'); if (m === 'auto' || m === 'moto') state.mode = m; } catch (e) {}
+  // Link diretto a una giornata, es. #auto-2026-12-08: apre quel mezzo e quella data.
+  var jump = (location.hash.match(/^#(auto|moto)-(\d{4}-\d{2}-\d{2})$/) || []);
+  if (jump[1]) { state.mode = jump[1]; state.days[jump[2]] = true; }
 
   function mins(s) { var p = String(s).replace(',', '.').split('.'); return (+p[0]) * 60 + (+(p[1] || 0)); }
   function hm(t) { return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); }
@@ -378,7 +381,10 @@ footer a { color: var(--accent); }
   function load() {
     var live = LIVE_URL ? getJSON(LIVE_URL).then(function (d) { if (!d || !d.auto) throw new Error('vuoto'); return d; }) : Promise.reject();
     return live.catch(function () { return getJSON('data.json?t=' + Date.now()); })
-    .then(function (d) { DATA = d; render(); }).catch(function () {
+    .then(function (d) {
+      DATA = d; render();
+      if (jump[2]) { var h = document.querySelector('.day-head[data-day="' + jump[2] + '"]'); if (h) { h.scrollIntoView({ block: 'start' }); h.focus({ preventScroll: true }); } jump = []; }
+    }).catch(function () {
       if (!DATA) document.getElementById('days').innerHTML = '<div class="empty"><strong>Dati non disponibili</strong>Non riesco a caricare i turni in questo momento. Ricarica la pagina tra poco.</div>';
     });
   }
