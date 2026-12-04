@@ -83,6 +83,8 @@ h1 { font: 700 30px/1.1 var(--display); margin: 0; letter-spacing: -0.01em; }
 .month:first-child { margin-top: 0; }
 .day-head { width: 100%; text-align: left; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; padding: 16px 18px; }
 .day-head:hover { background: var(--surface-2); }
+.day-head:focus-visible { outline-offset: -2px; border-radius: 14px 14px 0 0; }
+.day:not(.open) .day-head:focus-visible { border-radius: 14px; }
 .day.open .day-head { padding-bottom: 12px; }
 .day-right { display: flex; align-items: center; gap: 14px; margin-left: auto; }
 .day-chev { color: var(--muted); font-size: 12px; transition: transform .15s; }
@@ -383,7 +385,7 @@ footer a { color: var(--accent); }
     return live.catch(function () { return getJSON('data.json?t=' + Date.now()); })
     .then(function (d) {
       DATA = d; render();
-      if (jump[2]) { var h = document.querySelector('.day-head[data-day="' + jump[2] + '"]'); if (h) { h.scrollIntoView({ block: 'start' }); h.focus({ preventScroll: true }); } jump = []; }
+      if (jump[2]) { var h = document.querySelector('.day-head[data-day="' + jump[2] + '"]'); if (h) h.scrollIntoView({ block: 'start' }); jump = []; }
     }).catch(function () {
       if (!DATA) document.getElementById('days').innerHTML = '<div class="empty"><strong>Dati non disponibili</strong>Non riesco a caricare i turni in questo momento. Ricarica la pagina tra poco.</div>';
     });
