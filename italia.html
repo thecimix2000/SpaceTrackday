@@ -51,10 +51,12 @@ h1 { font: 700 30px/1.1 var(--display); margin: 0; letter-spacing: -0.01em; disp
 .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); }
 
 .bar { display: flex; flex-direction: column; gap: 10px; }
-.chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.chip { border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; font-size: 13px; font-weight: 500; color: var(--muted); }
-.chip[aria-pressed="true"] { color: var(--fg); background: var(--surface-2); border-color: var(--muted); }
-.chip .n { opacity: .7; margin-left: 4px; }
+.pick { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.select { position: relative; display: inline-flex; }
+.select select { appearance: none; -webkit-appearance: none; font: 600 15px/1.2 var(--body); color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 40px 10px 14px; min-width: 240px; max-width: 100%; cursor: pointer; }
+.select select:hover { border-color: var(--muted); }
+.select::after { content: "▾"; position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.region { color: var(--muted); font-size: 13.5px; }
 .tog { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--muted); cursor: pointer; }
 .tog input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
 
@@ -109,7 +111,10 @@ footer a { color: var(--accent); }
   </header>
 
   <div class="bar">
-    <div class="chips" id="circuits" role="group" aria-label="Circuiti"></div>
+    <div class="pick">
+      <label class="select" for="circuit"><span hidden>Circuito</span><select id="circuit" aria-label="Circuito"></select></label>
+      <span class="region" id="region"></span>
+    </div>
     <label class="tog" for="hide-off"><input type="checkbox" id="hide-off" checked> Nascondi le giornate esaurite</label>
   </div>
 
@@ -127,8 +132,8 @@ footer a { color: var(--accent); }
 (function () {
   var SRC = { vallelunga: 'ACI Vallelunga', lainate: 'ACI Lainate', magione: "Autodromo dell'Umbria", promo: 'Promo Racing', plm: 'ProveLibereMoto', trackdays: 'Track-days.it' };
   var STATUS = { available: 'var(--ok)', few: 'var(--warn)', tbc: 'var(--warn)', soldout: 'var(--bad)' };
-  var state = { kind: 'all', circuits: {}, hideOff: true };
-  try { var k = localStorage.getItem('it-kind'); if (k) state.kind = k; } catch (e) {}
+  var state = { kind: 'all', circuit: '', hideOff: true };
+  try { var k = localStorage.getItem('it-kind'); if (k) state.kind = k; state.circuit = localStorage.getItem('it-circuit') || ''; } catch (e) {}
   var DATA = null;
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -139,14 +144,18 @@ footer a { color: var(--accent); }
     document.querySelectorAll('.seg button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.kind === state.kind)); });
     var t = today();
     var base = DATA.events.filter(function (e) { return (e.endDate || e.date) >= t && (state.kind === 'all' || e.kind === state.kind); });
-    var counts = {}; base.forEach(function (e) { counts[e.circuit] = (counts[e.circuit] || 0) + 1; });
-    var names = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a] || a.localeCompare(b); });
-    var anySel = names.some(function (n) { return state.circuits[n]; });
-    document.getElementById('circuits').innerHTML = names.map(function (n) {
-      return '<button type="button" class="chip" data-circ="' + esc(n) + '" aria-pressed="' + !!state.circuits[n] + '">' + esc(n) + '<span class="n num">' + counts[n] + '</span></button>';
+    var counts = {}, regions = {};
+    DATA.events.forEach(function (e) { if ((e.endDate || e.date) >= t) { regions[e.circuit] = e.region; if (!(e.circuit in counts)) counts[e.circuit] = 0; } });
+    base.forEach(function (e) { counts[e.circuit]++; });
+    var names = Object.keys(counts).sort(function (a, b) { return a.localeCompare(b, 'it'); });
+    if (state.circuit && !(state.circuit in counts)) state.circuit = '';
+    var sel = document.getElementById('circuit');
+    sel.innerHTML = '<option value="">Tutti i circuiti (' + base.length + ')</option>' + names.map(function (n) {
+      return '<option value="' + esc(n) + '"' + (state.circuit === n ? ' selected' : '') + '>' + esc(n) + ' (' + counts[n] + ')</option>';
     }).join('');
-
-    var shown = base.filter(function (e) { return (!anySel || state.circuits[e.circuit]) && (!state.hideOff || e.status !== 'soldout'); });
+    sel.value = state.circuit;
+    document.getElementById('region').textContent = state.circuit ? (regions[state.circuit] || '') : '';
+    var shown = base.filter(function (e) { return (!state.circuit || e.circuit === state.circuit) && (!state.hideOff || e.status !== 'soldout'); });
     var html = '', lastM = '';
     shown.forEach(function (e) {
       var m = e.date.slice(0, 7);
@@ -160,14 +169,14 @@ footer a { color: var(--accent); }
       var ext = e.src !== 'vallelunga';
       html += '<a class="ev' + (e.status === 'soldout' ? ' off' : '') + '" href="' + esc(url) + '"' + (ext ? ' target="_blank" rel="noopener"' : '') + '>' +
         '<span class="when"><span class="d num">' + dd.getDate() + (multi ? '–' + d(e.endDate).getDate() : '') + '</span><span class="w">' + dd.toLocaleDateString('it-IT', { weekday: 'short' }) + '</span></span>' +
-        '<span class="main"><span class="top"><span class="circ">' + esc(e.circuit) + '</span><span class="kind" style="--k:var(--' + e.kind + ')">' + e.kind + '</span></span>' +
+        '<span class="main"><span class="top">' + (state.circuit ? '' : '<span class="circ">' + esc(e.circuit) + '</span>') + '<span class="kind" style="--k:var(--' + e.kind + ')">' + e.kind + '</span></span>' +
         '<span class="title">' + esc(e.title) + '</span><span class="org">' + esc(e.org) + '</span></span>' +
         '<span class="side">' + (e.price ? '<span class="price num">da ' + e.price + ' €</span>' : '') +
         '<span class="st" style="--s:' + (STATUS[e.status] || 'var(--muted)') + '">' + esc(e.statusText || '') + '</span>' +
         '<span class="go">' + (ext ? 'Prenota ↗' : 'Vedi i turni →') + '</span></span></a>';
     });
     if (lastM) html += '</div>';
-    if (!html) html = '<div class="empty"><strong>Nessuna giornata</strong>Nessuna giornata corrisponde ai filtri scelti.</div>';
+    if (!html) html = '<div class="empty"><strong>Nessuna giornata</strong>' + (state.circuit ? 'Per ora non ci sono giornate ' + (state.kind === 'all' ? '' : state.kind + ' ') + 'a ' + esc(state.circuit) + ' nelle fonti che leggo.' : 'Nessuna giornata corrisponde ai filtri scelti.') + '</div>';
     document.getElementById('list').innerHTML = html;
 
     var u = new Date(DATA.updated);
@@ -179,11 +188,11 @@ footer a { color: var(--accent); }
 
   document.addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b || !DATA) return;
-    if (b.dataset.kind) { state.kind = b.dataset.kind; state.circuits = {}; try { localStorage.setItem('it-kind', state.kind); } catch (x) {} }
-    else if (b.dataset.circ) state.circuits[b.dataset.circ] = !state.circuits[b.dataset.circ];
+    if (b.dataset.kind) { state.kind = b.dataset.kind; try { localStorage.setItem('it-kind', state.kind); } catch (x) {} }
     else return;
     render();
   });
+  document.getElementById('circuit').addEventListener('change', function (e) { state.circuit = e.target.value; try { localStorage.setItem('it-circuit', state.circuit); } catch (x) {} if (DATA) { render(); window.scrollTo({ top: 0 }); } });
   document.getElementById('hide-off').addEventListener('change', function (e) { state.hideOff = e.target.checked; if (DATA) render(); });
 
   fetch('italia.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
