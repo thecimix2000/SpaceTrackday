@@ -50,10 +50,17 @@ h1 { font: 700 30px/1.1 var(--display); margin: 0; letter-spacing: -0.01em; disp
 .seg button { padding: 8px 16px; border-radius: 7px; font-weight: 600; color: var(--muted); }
 .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); }
 
-.bar { display: flex; flex-direction: column; gap: 10px; }
+.filters { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; }
+.field { display: flex; flex-direction: column; gap: 7px; }
+.flabel { font-size: 12px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); display: inline-flex; align-items: center; gap: 8px; }
+.step { width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: var(--accent-fg); font-size: 11.5px; display: inline-flex; align-items: center; justify-content: center; letter-spacing: 0; }
+.filters .seg { align-self: flex-start; background: var(--bg); }
+.filters .select select { background: var(--bg); }
 .pick { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
 .select { position: relative; display: inline-flex; }
-.select select { appearance: none; -webkit-appearance: none; font: 600 15px/1.2 var(--body); color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 40px 10px 14px; min-width: 240px; max-width: 100%; cursor: pointer; }
+.select { max-width: 100%; }
+.select select { appearance: none; -webkit-appearance: none; font: 600 15px/1.2 var(--body); color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 11px 40px 11px 14px; min-width: 300px; max-width: 100%; cursor: pointer; }
+@media (max-width: 620px) { .pick, .select, .select select { width: 100%; min-width: 0; } .filters { padding: 14px; } }
 .select select:hover { border-color: var(--muted); }
 .select::after { content: "▾"; position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
 .region { color: var(--muted); font-size: 13.5px; }
@@ -103,20 +110,26 @@ footer a { color: var(--accent); }
       <h1>Trackday Italia <span class="beta">Prova</span></h1>
       <p class="sub">Le giornate di prove libere nei circuiti italiani, raccolte dai siti degli organizzatori. Clicca una giornata per andare alla prenotazione.</p>
     </div>
-    <div class="seg" role="group" aria-label="Tipo di mezzo">
-      <button type="button" data-kind="all">Tutti</button>
-      <button type="button" data-kind="auto">Auto</button>
-      <button type="button" data-kind="moto">Moto</button>
-    </div>
   </header>
 
-  <div class="bar">
-    <div class="pick">
-      <label class="select" for="circuit"><span hidden>Circuito</span><select id="circuit" aria-label="Circuito"></select></label>
-      <span class="region" id="region"></span>
+  <section class="filters" aria-label="Filtri">
+    <div class="field">
+      <span class="flabel" id="kind-label"><span class="step">1</span> Mezzo</span>
+      <div class="seg" role="group" aria-labelledby="kind-label">
+        <button type="button" data-kind="auto">Auto</button>
+        <button type="button" data-kind="moto">Moto</button>
+        <button type="button" data-kind="all">Entrambi</button>
+      </div>
+    </div>
+    <div class="field">
+      <label class="flabel" for="circuit"><span class="step">2</span> Circuito</label>
+      <div class="pick">
+        <span class="select"><select id="circuit"></select></span>
+        <span class="region" id="region"></span>
+      </div>
     </div>
     <label class="tog" for="hide-off"><input type="checkbox" id="hide-off" checked> Nascondi le giornate esaurite</label>
-  </div>
+  </section>
 
   <main id="list" style="display:flex;flex-direction:column;gap:16px"><div class="empty">Carico le giornate…</div></main>
 
@@ -133,6 +146,7 @@ footer a { color: var(--accent); }
   var SRC = { vallelunga: 'ACI Vallelunga', lainate: 'ACI Lainate', magione: "Autodromo dell'Umbria", promo: 'Promo Racing', plm: 'ProveLibereMoto', trackdays: 'Track-days.it' };
   var STATUS = { available: 'var(--ok)', few: 'var(--warn)', tbc: 'var(--warn)', soldout: 'var(--bad)' };
   var state = { kind: 'all', circuit: '', hideOff: true };
+  var KIND_TXT = { all: '', auto: ' auto', moto: ' moto' };
   try { var k = localStorage.getItem('it-kind'); if (k) state.kind = k; state.circuit = localStorage.getItem('it-circuit') || ''; } catch (e) {}
   var DATA = null;
 
@@ -150,8 +164,8 @@ footer a { color: var(--accent); }
     var names = Object.keys(counts).sort(function (a, b) { return a.localeCompare(b, 'it'); });
     if (state.circuit && !(state.circuit in counts)) state.circuit = '';
     var sel = document.getElementById('circuit');
-    sel.innerHTML = '<option value="">Tutti i circuiti (' + base.length + ')</option>' + names.map(function (n) {
-      return '<option value="' + esc(n) + '"' + (state.circuit === n ? ' selected' : '') + '>' + esc(n) + ' (' + counts[n] + ')</option>';
+    sel.innerHTML = '<option value="">Tutti i circuiti — ' + base.length + ' giornate' + KIND_TXT[state.kind] + '</option>' + names.map(function (n) {
+      return '<option value="' + esc(n) + '"' + (state.circuit === n ? ' selected' : '') + '>' + esc(n) + ' — ' + counts[n] + (counts[n] === 1 ? ' giornata' : ' giornate') + '</option>';
     }).join('');
     sel.value = state.circuit;
     document.getElementById('region').textContent = state.circuit ? (regions[state.circuit] || '') : '';
