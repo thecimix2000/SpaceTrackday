@@ -8,18 +8,13 @@ const UA = 'Mozilla/5.0 (compatible; TrackdayVL/1.0; riepilogo non ufficiale dei
 const MESI = { gennaio: 1, febbraio: 2, marzo: 3, aprile: 4, maggio: 5, giugno: 6, luglio: 7, agosto: 8, settembre: 9, ottobre: 10, novembre: 11, dicembre: 12 };
 const MESI3 = { gen: 1, feb: 2, mar: 3, apr: 4, mag: 5, giu: 6, lug: 7, ago: 8, set: 9, ott: 10, nov: 11, dic: 12 };
 
-// I 10 circuiti principali d'Italia: [nome mostrato, regione, parole chiave]. Le giornate negli altri circuiti vengono ignorate.
+// I circuiti principali d'Italia più Vallelunga: [nome mostrato, regione, parole chiave]. Le giornate negli altri circuiti vengono ignorate.
 const CIRCUITI = [
   ['Monza', 'Lombardia', ['monza']],
   ['Mugello', 'Toscana', ['mugello']],
   ['Imola', 'Emilia-Romagna', ['imola', 'enzo e dino ferrari']],
   ['Misano', 'Emilia-Romagna', ['misano']],
   ['Vallelunga', 'Lazio', ['vallelunga']],
-  ['Magione', 'Umbria', ['magione', "autodromo dell'umbria"]],
-  ['Cremona', 'Lombardia', ['cremona']],
-  ['Varano', 'Emilia-Romagna', ['varano', 'paletti']],
-  ['Franciacorta', 'Lombardia', ['franciacorta']],
-  ['Adria', 'Veneto', ['adria']],
 ];
 const TOP = new Set(CIRCUITI.map((c) => c[0]));
 function circuitOf(text) {
@@ -181,7 +176,6 @@ async function collect(today, dir) {
   const html = async (n, url) => dir ? file(n) : (await get(url)).text();
   const tasks = {
     vallelunga: async () => dir ? [] : [...parseVallelunga(await vlJson(4), 'vallelunga', 'auto'), ...parseVallelunga(await vlJson(3), 'vallelunga', 'moto')],
-    magione: async () => parseMagione(JSON.parse(await html('magione_store.json', 'https://www.autodromomagione.com/wp-json/wc/store/v1/products?per_page=100'))),
     promo: async () => [...parsePromo(await html('promo_auto.html', 'https://www.promoracing.it/it/calendario/auto'), 'auto'), ...parsePromo(await html('promo_moto.html', 'https://www.promoracing.it/it/calendario/moto'), 'moto')],
     plm: async () => {
       const first = await html('plm_eventi.html', 'https://www.proveliberemoto.it/it/12-eventi');
@@ -189,7 +183,6 @@ async function collect(today, dir) {
       for (let p = 2; p <= Math.min(plmPages(first), 8); p++) pages.push(await html(`plm_eventi_p${p}.html`, `https://www.proveliberemoto.it/it/12-eventi?page=${p}`).catch(() => ''));
       return pages.flatMap((h) => parsePlm(h, today));
     },
-    trackdays: async () => parseTrackdays(await html('trackdays.html', 'https://track-days.it/calendario/')),
   };
   const results = {}, errors = {};
   await Promise.all(Object.entries(tasks).map(async ([k, fn]) => { try { results[k] = await fn(); } catch (e) { errors[k] = String(e.message || e); } }));
