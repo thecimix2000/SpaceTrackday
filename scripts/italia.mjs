@@ -197,7 +197,10 @@ const { results, errors } = await collect(today, dir);
 let prev = {}; try { prev = JSON.parse(await readFile(outFile, 'utf8')); } catch {}
 const bySrc = {};
 for (const k of Object.keys({ ...results, ...errors })) {
-  bySrc[k] = results[k] ?? (prev.events || []).filter((e) => e.src === k); // fonte giù: tieni i dati precedenti
+  const old = (prev.events || []).filter((e) => e.src === k && (e.endDate || e.date) >= today);
+  // Fonte giù, oppure all'improvviso vuota mentre prima aveva parecchie giornate (sito cambiato o bloccato): tieni i dati precedenti.
+  if (!results[k] || (results[k].length === 0 && old.length >= 5)) { bySrc[k] = old; if (results[k]) errors[k] = 'risposta vuota, tengo i dati precedenti'; }
+  else bySrc[k] = results[k];
 }
 const seen = new Set();
 const events = Object.values(bySrc).flat()
